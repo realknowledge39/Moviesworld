@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katmoviehd - Indonesian Horror in Hindi Dubbed</title>
+  <style>
+    body {margin:0; background:#0a0a0a; color:#fff; font-family:'Segoe UI',sans-serif;}
+    header {background:linear-gradient(to bottom,#000,#1a0000); padding:40px 20px; text-align:center;}
+    h1 {margin:0; font-size:3em; color:#e50914; text-shadow:0 0 30px #e50914;}
+    .container {max-width:1400px; margin:0 auto; padding:20px;}
+
+    /* Search Bar */
+    .search-box {text-align:center; margin:50px 0;}
+    #search {width:90%; max-width:800px; padding:18px 30px; font-size:1.4em; border-radius:50px; border:3px solid #e50914; background:#111; color:#fff; outline:none; box-shadow:0 0 30px rgba(229,9,20,0.5);}
+    #search:focus {border-color:#ff3333; box-shadow:0 0 40px rgba(255,51,51,0.7);}
+
+    .grid {display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:25px; margin-top:30px;}
+    .card {background:#111; border-radius:15px; overflow:hidden; box-shadow:0 10px 30px rgba(229,9,20,0.2); transition:0.4s;}
+    .card:hover {transform:translateY(-15px); box-shadow:0 25px 50px rgba(229,9,20,0.4);}
+    .card img {width:100%; height:400px; object-fit:cover; background:#000;}
+    .card h2 {margin:15px; font-size:1.3em; color:#e50914; line-height:1.3;}
+    .card p {margin:0 15px 10px; color:#aaa;}
+    .card-link {display:block; background:#e50914; color:#fff; text-align:center; padding:16px; font-weight:bold; text-decoration:none; font-size:1.1em;}
+    .card-link:hover {background:#c30711;}
+
+    .hidden {display:none !important;}
+
+    footer {text-align:center; padding:60px 20px; color:#555; margin-top:80px; border-top:1px solid #333;}
+    @media(max-width:768px){
+      h1{font-size:2.3em;}
+      .grid{grid-template-columns:1fr;}
+      .card img{height:320px;}
+      #search{font-size:1.2em;}
+    }
+
+    /* Popup Modal (WordPress Post) */
+    .popup-overlay {display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:1000; align-items:center; justify-content:center;}
+    .popup-content {background:#111; width:90%; max-width:900px; max-height:90vh; overflow-y:auto; border-radius:15px; padding:20px; position:relative;}
+    .popup-close {position:absolute; top:10px; right:20px; font-size:2em; color:#e50914; cursor:pointer;}
+    .popup-content img {max-width:100%; border-radius:10px; margin:10px 0;}
+
+    /* Second Popup (Tip) */
+    .second-popup-overlay {display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:1001; align-items:center; justify-content:center;}
+    .second-popup-content {background:#1a0000; width:90%; max-width:500px; padding:30px; border-radius:15px; text-align:center;}
+    .second-popup-content h3 {color:#e50914; margin-bottom:20px;}
+    .second-popup-content p {margin-bottom:20px;}
+    .second-close {background:#e50914; color:#fff; padding:12px 30px; border:none; border-radius:50px; cursor:pointer; font-size:1.1em;}
+    .second-close:hover {background:#c30711;}
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>KATMOVIEHD</h1>
+</header>
+
+<div class="container">
+
+  <!-- Search Bar -->
+  <div class="search-box">
+    <input type="text" id="search" placeholder="Search movie name..." autocomplete="off">
+  </div>
+
+  <!-- Movies Grid -->
+  <div class="grid" id="movieGrid">
+    <!-- All cards will be loaded here by JavaScript -->
+  </div>
+</div>
+
+<!-- First Popup (WordPress Post) -->
+<div class="popup-overlay" id="firstPopup">
+  <div class="popup-content">
+    <span class="popup-close" onclick="closeFirstPopup()">×</span>
+    <div id="wpContent"></div>
+    <div style="text-align:center; margin-top:20px;">
+      <button onclick="openSecondPopup()" style="background:#e50914; color:#fff; border:none; padding:12px 30px; border-radius:50px; cursor:pointer; font-size:1.1em;">
+        Having issues with embeds? Click here for full experience
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Second Popup (Tip) -->
+<div class="second-popup-overlay" id="secondPopup">
+  <div class="second-popup-content">
+    <h3>Best Viewing Experience</h3>
+    <p>For full trailers and Instagram posts to load properly on mobile:</p>
+    <p><strong>Open this site in Chrome or Safari</strong><br>(tap the menu ⋮ → "Open in browser")</p>
+    <button class="second-close" onclick="closeSecondPopup()">Got it!</button>
+  </div>
+</div>
+
+<footer>© 2025 Katmoviehd • All Indonesian & Horror Movies in Clean Hindi Dubbed</footer>
+
+<script>
+  const BASE_URL = 'https://public-api.wordpress.com/rest/v1/sites/katmoviehddotpk.wordpress.com/posts';
+  let currentPage = 1;
+  const PER_PAGE = 100;
+  const grid = document.getElementById('movieGrid');
+
+  async function fetchPage(page) {
+    try {
+      const url = `${BASE_URL}?number=${PER_PAGE}&page=${page}`;
+      const response = await fetch(url);
+      const data = await response.json();
+      return data.posts || [];
+    } catch (error) {
+      console.error('Fetch error:', error);
+      return [];
+    }
+  }
+
+  async function loadPosts() {
+    const posts = await fetchPage(currentPage);
+    if (posts.length > 0) {
+      renderPosts(posts);
+      currentPage++;
+      // Load next page if available
+      if (posts.length === PER_PAGE) loadPosts(); // Recursive for all pages
+    }
+  }
+
+  function renderPosts(posts) {
+    posts.forEach(post => {
+      const year = new Date(post.date).getFullYear();
+      const genres = post.categories ? Object.values(post.categories).map(cat => cat.name || cat).join(', ') : 'Uncategorized';
+      const synopsis = post.content ? post.content.replace(/<[^>]*>/g, '').substring(0, 100) + '...' : 'No description.';
+      const posterUrl = post.featured_image || (post.attachments && post.attachments.length > 0 ? post.attachments[0].URL : 'https://via.placeholder.com/280x400?text=No+Image');
+
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <img src="${posterUrl}" alt="${post.title}" loading="lazy" onerror="this.src='https://via.placeholder.com/280x400?text=No+Image'">
+        <h2>${post.title} (${year})</h2>
+        <p>${genres} | 720p Dual Audio</p>
+        <p>${synopsis}</p>
+        <a href="#" class="card-link" onclick="openFirstPopup('${post.URL}'); return false;">Watch/Download</a>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  function openFirstPopup(url) {
+    document.getElementById('wpContent').innerHTML = `<iframe src="${url}" style="width:100%; height:70vh; border:none;"></iframe>`;
+    document.getElementById('firstPopup').style.display = 'flex';
+  }
+
+  function closeFirstPopup() {
+    document.getElementById('firstPopup').style.display = 'none';
+    document.getElementById('wpContent').innerHTML = '';
+  }
+
+  function openSecondPopup() {
+    document.getElementById('secondPopup').style.display = 'flex';
+  }
+
+  function closeSecondPopup() {
+    document.getElementById('secondPopup').style.display = 'none';
+  }
+
+  // Close on outside click
+  document.getElementById('firstPopup').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('firstPopup')) closeFirstPopup();
+  });
+  document.getElementById('secondPopup').addEventListener('click', (e) => {
+    if (e.target === document.getElementById('secondPopup')) closeSecondPopup();
+  });
+
+  // Search
+  const search = document.getElementById('search');
+  search.addEventListener('input', () => {
+    const term = search.value.toLowerCase();
+    document.querySelectorAll('.card').forEach(card => {
+      const title = card.querySelector('h2').textContent.toLowerCase();
+      card.classList.toggle('hidden', term !== '' && !title.includes(term));
+    });
+  });
+
+  // Load posts on page load
+  document.addEventListener('DOMContentLoaded', loadPosts);
+</script>
+
+</body>
+</html>
